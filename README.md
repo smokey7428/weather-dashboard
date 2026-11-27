@@ -67,12 +67,11 @@ privacy.html          privacy statement
 sw.js                 service worker (offline shell, API caching)
 manifest.json         PWA manifest
 vendor/leaflet/       self-hosted Leaflet 1.9.4
-vendor/chartjs/       self-hosted Chart.js 4.4.3
+vendor/chartjs/       self-hosted Chart.js 4.6.2
 vendor/cities/        generated GeoNames offline city lookup (~1.2 MB)
 tools/build-cities.js regenerates vendor/cities from the GeoNames dump
 tests/                regression tests (city lookup + headless-browser checks)
 android/              native Android shell (see android/README.md)
-.githooks/            optional pre-push test hook
 ```
 
 ## Running the web app locally

@@ -66,6 +66,7 @@ carries no warning at all, which is a deliberate trade the owner accepted.
 - `tools/build-cities.js` — regenerates the city list from the GeoNames dump.
 - `tests/cases.js` — city-lookup fixtures (shared by the test and the tuner).
 - `tests/cities.test.js` — city lookup: 73 major cities + 18 small towns.
+- `tests/consistency.test.js` — CSP vs `ALLOWED_HOSTS` vs `sw.js` allow-lists.
 - `tests/page.test.js` — headless Chromium privacy/CSP/layout checks.
 - `tests/tune.js` — audits fixtures and sweeps the lookup's scoring constants.
 - `tests/fixtures/` — recorded API responses (git-ignored, auto-created).
@@ -105,6 +106,11 @@ carries no warning at all, which is a deliberate trade the owner accepted.
   `vendor/cities/cities.js` is deliberately **not** precached — it is 1.2 MB and
   only needed when a coordinate must be named; the same-origin runtime cache
   picks it up on first use.
+- **Android toolchain:** AGP 8.13.2 / Gradle 8.13 / Kotlin 2.3.21 /
+  `compileSdk` & `targetSdk` 36. `androidx.core:core-ktx` is deliberately held
+  at **1.18.0**: 1.19 requires `compileSdk 37` and AGP 9.1. AGP 9 (built-in
+  Kotlin, new DSL) is a separate migration, not a drop-in upgrade. CI and
+  `android/tools/bootstrap-toolchain.sh` install platform 36 + build-tools 36.
 - **Rate limits:** Open-Meteo enforces a minutely limit (HTTP 429). The page
   tests avoid this by recording responses into `tests/fixtures/` and replaying.
 - **PWA install needs a secure context** (HTTPS or localhost). `file://` and
@@ -163,7 +169,8 @@ below the dataset's 15k population floor cannot be tested and must not be added.
 ## Testing
 ```bash
 npm install
-npm test                  # cities + headless page tests
+npm test                  # consistency + cities + headless page tests
+npm run test:consistency  # fast, no browser
 npm run test:cities       # fast, no browser
 npm run test:page         # headless Chromium
 node tests/page.test.js --record   # re-record API fixtures

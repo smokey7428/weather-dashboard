@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   web:
@@ -39,6 +39,9 @@ jobs:
   android:
     name: Android APK
     runs-on: ubuntu-latest
+    # Needed only here, to attach the APK to a GitHub Release.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -87,7 +90,7 @@ jobs:
           fi
 
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
       - name: Write signing config

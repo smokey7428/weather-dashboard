@@ -59,8 +59,8 @@ yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > "$DL/licenses.log" 2>&1 |
 log "installing SDK packages (this is the slow part)..."
 "$SDKMANAGER" --sdk_root="$SDK_DIR" \
   "platform-tools" \
-  "platforms;android-35" \
-  "build-tools;35.0.0" \
+  "platforms;android-36" \
+  "build-tools;36.0.0" \
   > "$DL/sdkmanager.log" 2>&1
 
 log "installed packages:"

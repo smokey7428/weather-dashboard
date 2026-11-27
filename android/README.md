@@ -29,7 +29,7 @@ be kept in step. Both are commented to say so.
 Everything installs under `~/Library/Android` with no `sudo`:
 
 ```bash
-./tools/bootstrap-toolchain.sh    # Temurin JDK 17 + Android SDK (platform 35)
+./tools/bootstrap-toolchain.sh    # Temurin JDK 17 + Android SDK (platform 36)
 ```
 
 This provides `JAVA_HOME=~/Library/Android/jdk17/Contents/Home` and
