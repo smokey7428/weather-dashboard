@@ -10,7 +10,6 @@ android/tools/build.log
 android/local.properties
 android/keystore/
 android/keystore.properties
-tests/fixtures/
 *.apk
 *.aab
 .DS_Store

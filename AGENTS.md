@@ -69,7 +69,8 @@ carries no warning at all, which is a deliberate trade the owner accepted.
 - `tests/consistency.test.js` — CSP vs `ALLOWED_HOSTS` vs `sw.js` allow-lists.
 - `tests/page.test.js` — headless Chromium privacy/CSP/layout checks.
 - `tests/tune.js` — audits fixtures and sweeps the lookup's scoring constants.
-- `tests/fixtures/` — recorded API responses (git-ignored, auto-created).
+- `tests/fixtures/` — recorded API responses, checked in so CI never needs the
+  live upstream (re-record with `node tests/page.test.js --record`).
 - `android/` — native shell; see `android/README.md` for the full story.
 - `android/tools/bootstrap-toolchain.sh` — JDK 17 + Android SDK (no sudo).
 - `android/tools/build-apk.sh`, `make-keystore.sh`, `make-icons.sh`.
@@ -112,12 +113,18 @@ carries no warning at all, which is a deliberate trade the owner accepted.
   Kotlin, new DSL) is a separate migration, not a drop-in upgrade. CI and
   `android/tools/bootstrap-toolchain.sh` install platform 36 + build-tools 36.
 - **Rate limits:** Open-Meteo enforces a minutely limit (HTTP 429). The page
-  tests avoid this by recording responses into `tests/fixtures/` and replaying.
+  tests replay the checked-in responses in `tests/fixtures/`, so a test run
+  makes no live calls; use `--record` deliberately when the request shape
+  changes.
 - **PWA install needs a secure context** (HTTPS or localhost). `file://` and
   plain `http://192.168.x.x` block the service worker and install prompt.
 - Mobile-first; **0 px horizontal overflow at 412×915** is a checked invariant.
 
 ### Things that bit us
+- **GitHub's US-West runners intermittently hang on `api.open-meteo.com`**
+  (upstream issue #2329: one backend IP accepts connections and never answers).
+  CI used to fetch live on a cold fixture cache, so it timed out at "Loading…".
+  The fixtures are committed for that reason — CI must replay, not fetch.
 - **`android-actions/setup-android@v3` fails on the current runner image** — it
   tries to install the long-removed `tools` package and dies with
   `Failed to find package 'tools'`, before any later step's skip logic can run.

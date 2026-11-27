@@ -104,9 +104,9 @@ Two suites:
   rounded, the offline city lookup used, no CSP violations, no layout overflow at
   412 × 915, and the service worker registering.
 
-Open-Meteo responses are recorded to `tests/fixtures/` on first run and replayed
-afterwards, so repeated runs are deterministic and do not trip the API's rate
-limit. To refresh the recordings, delete `tests/fixtures/` and run
+Open-Meteo responses are recorded to `tests/fixtures/` and replayed, so runs are
+deterministic and do not trip the API's rate limit; the recordings are checked
+in so CI never depends on a live upstream. To refresh them, run
 `node tests/page.test.js --record`.
 
 ## Rebuilding the offline city list
