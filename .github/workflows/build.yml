@@ -111,6 +111,10 @@ jobs:
           } > android/keystore.properties
           chmod 600 android/keystore/weatherdashboard.jks android/keystore.properties
 
+      - name: Android unit tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest
+
       - name: Build release APK
         if: steps.signing.outputs.ready == 'true'
         working-directory: android

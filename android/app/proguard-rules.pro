@@ -1,12 +1,8 @@
-# The web layer talks to native code only through the AndroidGeo bridge.
-# R8 is disabled for this project, but keep these rules so enabling it later
-# cannot silently break that bridge.
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
--keepclasseswithmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
+# The native app does not minify: R8 cannot be runtime-verified in this
+# environment, and the dex is a small part of the APK (the bundled GeoNames
+# list dominates it). These rules are here so enabling minification later cannot
+# silently strip a class the app needs.
 
-# WebView JavascriptInterface entry point
--keep class com.smokey7428.weatherdashboard.MainActivity$GeoBridge { *; }
+# Keep the Compose runtime's reflection-heavy entry points.
+-keepclassmembers class androidx.compose.runtime.** { *; }
+-dontwarn androidx.compose.**

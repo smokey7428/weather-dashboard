@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 /* Release signing is read from android/keystore.properties, which is generated
@@ -23,8 +24,8 @@ android {
         applicationId = "com.smokey7428.weatherdashboard"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
     }
 
     signingConfigs {
@@ -40,10 +41,10 @@ android {
 
     buildTypes {
         release {
-            /* Minification is off deliberately. The dex is a small part of this
-             * APK (the bundled GeoNames list dominates it), and R8 cannot be
-             * runtime-verified here, so it is not worth risking a class being
-             * stripped from a build nobody can test on a device. */
+            /* Minification is off deliberately. R8 cannot be runtime-verified in
+             * this environment, and the dex is a small part of the APK (the
+             * bundled GeoNames list dominates it), so it is not worth risking a
+             * stripped class from a build nobody can test on a device. */
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(
@@ -66,6 +67,17 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = false
     }
 }
 
@@ -75,29 +87,22 @@ kotlin {
     }
 }
 
-/* The web app is the single source of truth. Copy it into the APK's assets on
- * every build so a shipped APK can never contain a stale copy of the UI. */
-val webRoot = rootProject.projectDir.parentFile
-val syncWebAssets by tasks.registering(Copy::class) {
-    from(webRoot) {
-        include(
-            "index.html",
-            "sw.js",
-            "manifest.json",
-            "icon-192.png",
-            "icon-512.png",
-            "vendor/**"
-        )
-    }
-    into(layout.projectDirectory.dir("src/main/assets/www"))
-}
-
-tasks.named("preBuild") { dependsOn(syncWebAssets) }
-
 dependencies {
     /* core-ktx is held at 1.18.x on purpose: 1.19 requires compileSdk 37 and
      * AGP 9.1, which this project does not use yet. */
     implementation("androidx.core:core-ktx:1.18.0")
-    implementation("androidx.activity:activity-ktx:1.13.0")
-    implementation("androidx.webkit:webkit:1.18.0")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+
+    implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+
+    /* The app uses the platform's org.json at runtime; unit tests run on the
+     * JVM, where android.jar only has stubs, so they use the reference build of
+     * the same API. */
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }

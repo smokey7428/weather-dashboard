@@ -2,9 +2,10 @@ node_modules/
 android/.gradle/
 android/build/
 android/app/build/
-# Generated on every build by the syncWebAssets Gradle task — the web app at the
-# repository root is the single source of truth.
-android/app/src/main/assets/
+# The old WebView shell copied the web app in here on every build. The native
+# app does not use it. The city data under assets/ IS generated and IS
+# committed: see tools/export-android-assets.js.
+android/app/src/main/assets/www/
 android/tools/bootstrap.log
 android/tools/build.log
 android/local.properties

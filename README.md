@@ -19,8 +19,8 @@
 > rather not take that risk, don't — use a service with a company behind it.
 >
 > Note that this warning is shown here and on the website only. Once the app is
-> installed it does not display it again, so there is nothing in the Android app
-> itself to tell you any of the above.
+> installed it does not display it on launch; in the Android app it is in the
+> About dialog (the ⓘ button), not on the main screen.
 >
 > Use it, fork it, learn from it. Just don't trust it with anything that matters.
 
@@ -32,8 +32,9 @@ date picker.
 It runs in two forms from the same source:
 
 - **A website / installable PWA** — <https://smokey7428.github.io/weather-dashboard/>
-- **An Android app** — a native shell around the same UI, built as a signed APK
-  you can share with anyone.
+- **A native Android app** — Kotlin + Jetpack Compose, no WebView, built as a
+  signed APK you can share with anyone. Same design and data sources, its own
+  UI, HTTP layer, map and charts.
 
 ## Privacy
 
@@ -44,12 +45,13 @@ and there are no third-party scripts. Concretely:
   weather service. Your exact position never leaves the device.
 - **Place names are resolved on-device** from a bundled GeoNames city list, so no
   reverse-geocoding service is contacted at all. This works offline.
-- **Leaflet and Chart.js are bundled**, not loaded from a CDN — no runtime code
-  comes from a third party.
-- **A Content-Security-Policy names every server** the page may contact; the
+- **Leaflet and Chart.js are self-hosted** for the website, not loaded from a
+  CDN — no runtime code comes from a third party. The Android app draws its own
+  map and charts and ships no third-party UI library.
+- **A Content-Security-Policy names every server** the website may contact; the
   browser blocks everything else.
-- **The Android app enforces the same server list natively**, independently of
-  the page, and refuses cleartext HTTP.
+- **The Android app enforces the same server list in its single HTTP layer**,
+  independently of the website, and refuses cleartext HTTP and redirects.
 - The Android app requests exactly three permissions — `INTERNET`,
   `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`. (A fourth, app-scoped
   permission is contributed automatically by the Android support library to
@@ -71,7 +73,7 @@ vendor/chartjs/       self-hosted Chart.js 4.6.2
 vendor/cities/        generated GeoNames offline city lookup (~1.2 MB)
 tools/build-cities.js regenerates vendor/cities from the GeoNames dump
 tests/                regression tests (city lookup + headless-browser checks)
-android/              native Android shell (see android/README.md)
+android/              native Android app, Compose + Kotlin (see android/README.md)
 ```
 
 ## Running the web app locally
@@ -94,8 +96,11 @@ npm install
 npm test
 ```
 
-Two suites:
+Three web suites plus the Android unit tests:
 
+- `tests/consistency.test.js` — CSP vs the Android allow-list vs the service
+  worker, the manifest's permission set, the generated city data and fixtures,
+  and that no WebView came back. Fast, no browser.
 - `tests/cities.test.js` — runs the shipped city lookup against 73 major cities
   and 18 small towns, asserting each resolves to the right place. Fast, no
   browser, no network.
@@ -103,6 +108,9 @@ Two suites:
   privacy properties: no CDN or third-party requests, every outbound coordinate
   rounded, the offline city lookup used, no CSP violations, no layout overflow at
   412 × 915, and the service worker registering.
+- `cd android && ./gradlew :app:testDebugUnitTest` — 36 JVM tests for the native
+  app: URLs and rounding, the allow-list, every parser against the recorded
+  responses, the city fixtures, climate maths and the map projection.
 
 Open-Meteo responses are recorded to `tests/fixtures/` and replayed, so runs are
 deterministic and do not trip the API's rate limit; the recordings are checked
@@ -123,6 +131,7 @@ unzip cities15000.zip
 cd "$(git rev-parse --show-toplevel)"   # the repository root
 node tools/build-cities.js /tmp/geonames
 node tests/cities.test.js
+node tools/export-android-assets.js    # refresh the APK's copy + test fixtures
 ```
 
 The scoring constants in `tools/build-cities.js` were chosen by sweeping against

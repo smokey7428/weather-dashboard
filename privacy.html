@@ -118,13 +118,14 @@
     <ul>
       <li>The page carries a <strong>Content-Security-Policy</strong> that names every server it
         may contact. The browser blocks anything else.</li>
-      <li><strong>Leaflet and Chart.js are bundled</strong> with the app rather than loaded from
-        a CDN, so no code is fetched from a third party at runtime and there is no
-        supply-chain exposure through a script host.</li>
+      <li><strong>Leaflet and Chart.js are self-hosted</strong> for the website rather than
+        loaded from a CDN, so no code is fetched from a third party at runtime. The
+        Android app draws its own map and charts and ships no third-party UI library.</li>
       <li>No <code>Referer</code> header is sent to weather, radar or tile servers.</li>
-      <li>In the Android app the same server list is <strong>also enforced natively</strong>,
-        independently of the page, so even a tampered app bundle could not send data
-        anywhere else.</li>
+      <li>In the Android app the same server list is <strong>enforced in a single native
+        request layer</strong>. Every request — weather, tiles, radar — is checked before it
+        leaves the device, and redirects are refused, so no other destination can be
+        reached.</li>
       <li>The Android app asks for exactly three permissions — internet access,
         and coarse and fine location. A fourth, app-scoped permission is
         contributed automatically by the Android support library to protect its
@@ -153,8 +154,10 @@
   <div class="card">
     <p style="margin:0">Weather and air-quality data: Open-Meteo (CC&nbsp;BY&nbsp;4.0).
     Radar imagery: RainViewer. Basemap tiles: Esri. Place names: GeoNames
-    (CC&nbsp;BY&nbsp;4.0). Map rendering: Leaflet (BSD-2-Clause). Charts: Chart.js (MIT).
-    Each of these has its own privacy policy once your request reaches it.</p>
+    (CC&nbsp;BY&nbsp;4.0). On the website, map rendering is Leaflet (BSD-2-Clause) and
+    charts are Chart.js (MIT); the Android app renders both itself and bundles no
+    third-party UI code. Each data source has its own privacy policy once your
+    request reaches it.</p>
   </div>
 
   <footer>

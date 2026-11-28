@@ -6,8 +6,9 @@
 #   ./build-apk.sh debug        -> debug APK
 #   ./build-apk.sh clean        -> wipe build outputs
 #
-# The web app is copied into the APK's assets automatically on every build, so
-# there is never a stale copy of the UI inside a shipped APK.
+# The app is native Kotlin + Compose; there is no web bundle to copy in. The
+# only assets are the generated city lists, which are committed (see
+# ../tools/export-android-assets.js at the repository root).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
