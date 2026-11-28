@@ -112,7 +112,8 @@ function serve() {
  * fixtures serve a comparison against another revision of the app. The
  * coordinate-rounding assertions inspect the real outgoing requests instead. */
 function normalizeCoords(s) {
-  return String(s).replace(/(latitude|longitude)=[-\d.,]+/g, "$1=_");
+  /* Works for query strings and for form bodies, where commas are %2C. */
+  return String(s).replace(/(^|[?&])(latitude|longitude)=[^&]*/g, "$1$2=_");
 }
 function fixtureKey(method, url, body) {
   const u = new URL(url);
@@ -273,6 +274,66 @@ function check(name, ok, detail) {
   const geoRequests = requested.filter((r) => /reverse-geocode|geocoding-api/.test(r.url));
   check("no geocoding request for the initial location", geoRequests.length === 0,
     geoRequests.map((r) => r.url).join(", "));
+
+  /* --- favourites: stored on this device, and a chip can load a place --- */
+  const favBarHidden = await page.evaluate(() =>
+    document.getElementById("favorites").classList.contains("hidden"));
+  check("no favourites bar before anything is saved", favBarHidden);
+
+  await page.click("#favToggle");
+  await page.waitForFunction(
+    () => document.querySelectorAll("#favorites .fav-chip").length === 1,
+    { timeout: 10000 }
+  ).catch(() => {});
+  const favText = (await page.textContent("#favorites").catch(() => "")) || "";
+  const favStore = await page.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem("wx.favorites") || "[]"); }
+    catch (e) { return null; }
+  });
+  check("the star saves the current place",
+    /Amsterdam/.test(favText) && Array.isArray(favStore) && favStore.length === 1,
+    favText.replace(/\s+/g, " ").slice(0, 120));
+
+  await page.click("#favToggle");
+  await page.waitForFunction(
+    () => document.getElementById("favorites").classList.contains("hidden"),
+    { timeout: 10000 }
+  ).catch(() => {});
+  const favCountAfterRemove = await page.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem("wx.favorites") || "[]").length; }
+    catch (e) { return -1; }
+  });
+  check("the star removes it again, and the bar hides", favCountAfterRemove === 0);
+
+  /* The chips are built from storage, so seed two and reload: this is the
+   * persistence path a returning visitor takes. */
+  await page.evaluate(() => localStorage.setItem("wx.favorites", JSON.stringify([
+    { lat: 52.3676, lon: 4.9041, name: "Amsterdam", region: "North Holland, Netherlands" },
+    { lat: 35.6895, lon: 139.6917, name: "Tokyo", region: "Tokyo, Japan" }
+  ])));
+  await page.reload({ waitUntil: "load" });
+  let favChips = 0;
+  try {
+    await page.waitForFunction(
+      () => document.querySelectorAll("#favorites .fav-go").length === 2,
+      { timeout: 15000 }
+    );
+    favChips = await page.evaluate(() => document.querySelectorAll("#favorites .fav-go").length);
+  } catch (e) { favChips = 0; }
+  check("saved favourites survive a reload", favChips === 2,
+    `${favChips} chips after reload`);
+
+  let favouriteLoaded = false;
+  try {
+    await page.click('#favorites .fav-go[data-i="1"]');
+    await page.waitForFunction(
+      () => /Tokyo/.test(document.getElementById("locHost").textContent || ""),
+      { timeout: 30000 }
+    );
+    favouriteLoaded = true;
+  } catch (e) { favouriteLoaded = false; }
+  check("a favourite chip loads that place", favouriteLoaded,
+    ((await page.textContent("#locHost").catch(() => "")) || "").slice(0, 120));
 
   /* --- CSP --- */
   const cspErrors = consoleErrors.filter((e) => /Content Security Policy/i.test(e));

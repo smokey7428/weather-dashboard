@@ -34,6 +34,7 @@ import com.smokey7428.weatherdashboard.ui.sections.ClimateCard
 import com.smokey7428.weatherdashboard.ui.sections.CurrentAllCard
 import com.smokey7428.weatherdashboard.ui.sections.CurrentCard
 import com.smokey7428.weatherdashboard.ui.sections.DaysCard
+import com.smokey7428.weatherdashboard.ui.sections.FavoritesCard
 import com.smokey7428.weatherdashboard.ui.sections.Footer
 import com.smokey7428.weatherdashboard.ui.sections.GlanceCard
 import com.smokey7428.weatherdashboard.ui.sections.HistoryCard
@@ -143,7 +144,16 @@ fun WeatherScreen(
                     if (state.stale) {
                         item { OfflineBadge() }
                     }
-                    item { PlaceCard(state) }
+                    item { PlaceCard(state, vm::toggleFavorite) }
+                    if (state.favorites.isNotEmpty()) {
+                        item {
+                            FavoritesCard(
+                                favorites = state.favorites,
+                                onLoad = vm::load,
+                                onRemove = vm::removeFavorite
+                            )
+                        }
+                    }
                     item {
                         if (wide) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.smokey7428.weatherdashboard.data.Cities
 import com.smokey7428.weatherdashboard.data.Climate
 import com.smokey7428.weatherdashboard.data.Forecast
+import com.smokey7428.weatherdashboard.data.Favorites
 import com.smokey7428.weatherdashboard.data.ForecastGrid
 import com.smokey7428.weatherdashboard.data.HistoryView
 import com.smokey7428.weatherdashboard.data.LatLon
@@ -59,6 +60,7 @@ data class UiState(
     val searching: Boolean = false,
     val sortKey: String? = null,
     val sortAscending: Boolean = true,
+    val favorites: List<PlaceRef> = emptyList(),
     val aboutOpen: Boolean = false
 ) {
     val frameCount: Int
@@ -85,6 +87,7 @@ class WeatherViewModel(
     private var lastRefresh = 0L
 
     init {
+        _state.update { it.copy(favorites = Favorites.decode(store.favoritesJson())) }
         val saved = store.savedPlace()
         if (saved != null) {
             load(saved)
@@ -427,6 +430,40 @@ class WeatherViewModel(
             if (it.sortKey == key) it.copy(sortAscending = !it.sortAscending)
             else it.copy(sortKey = key, sortAscending = true)
         }
+    }
+
+    fun toggleFavorite() {
+        val state = _state.value
+        val place = state.place ?: return
+        val existing = Favorites.contains(state.favorites, place)
+        val next = when {
+            existing -> state.favorites.filterNot { Favorites.samePlace(it, place) }
+            state.favorites.size >= Favorites.MAX -> {
+                _state.update {
+                    it.copy(
+                        status = "Favourites are limited to ${Favorites.MAX} places.",
+                        statusIsError = true
+                    )
+                }
+                return
+            }
+            else -> state.favorites + PlaceRef(
+                lat = place.lat,
+                lon = place.lon,
+                name = place.name.ifBlank { "My location" },
+                region = place.region
+            )
+        }
+        persistFavorites(next)
+    }
+
+    fun removeFavorite(place: PlaceRef) {
+        persistFavorites(_state.value.favorites.filterNot { Favorites.samePlace(it, place) })
+    }
+
+    private fun persistFavorites(next: List<PlaceRef>) {
+        store.saveFavoritesJson(Favorites.encode(next))
+        _state.update { it.copy(favorites = next) }
     }
 
     fun setAboutOpen(open: Boolean) {

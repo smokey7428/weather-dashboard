@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.smokey7428.weatherdashboard.data.Favorites
 import com.smokey7428.weatherdashboard.data.Geo
 import com.smokey7428.weatherdashboard.data.SearchResult
 import com.smokey7428.weatherdashboard.ui.CellShape
@@ -152,11 +153,42 @@ private fun HeaderButton(label: String, description: String, onClick: () -> Unit
 }
 
 @Composable
-fun PlaceCard(state: UiState, modifier: Modifier = Modifier) {
+fun PlaceCard(
+    state: UiState,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val place = state.place ?: return
     val forecast = state.forecast
+    val saved = Favorites.contains(state.favorites, place)
     WxCard(modifier) {
-        Text(place.name.ifBlank { "My location" }, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = WxColors.Tx)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                place.name.ifBlank { "My location" },
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = WxColors.Tx,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clickable(onClick = onToggleFavorite)
+                    .semantics {
+                        contentDescription =
+                            if (saved) "Remove from favourites" else "Save this place"
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (saved) "★" else "☆",
+                    fontSize = 22.sp,
+                    color = if (saved) WxColors.Warn else WxColors.Tx2
+                )
+            }
+        }
         val sub = buildString {
             if (place.region.isNotBlank()) append(place.region).append(" · ")
             append(Display.coord4(place.lat)).append(", ").append(Display.coord4(place.lon))

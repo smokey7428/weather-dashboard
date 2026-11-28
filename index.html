@@ -88,6 +88,23 @@
   .seg button.on{background:var(--acc);color:#04101f;font-weight:700}
   .loc-name{font-size:22px;font-weight:700}
   .loc-sub{font-size:13px;color:var(--tx2)}
+  .star{background:transparent;border:0;color:var(--tx2);font-size:20px;line-height:1;
+    width:40px;height:40px;min-width:0;min-height:0;padding:0;margin-left:6px;
+    display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+  .star.on{color:var(--warn)}
+  .star:hover{background:transparent;border:0;color:var(--warn)}
+  .fav-bar{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .fav-title{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--tx2)}
+  .fav-chip{display:inline-flex;align-items:stretch;background:var(--card2);
+    border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .fav-go{background:transparent;border:0;color:var(--tx);padding:8px 10px 8px 14px;
+    font-size:13px;text-align:left;border-radius:0;display:flex;flex-direction:column;
+    justify-content:center;min-height:44px}
+  .fav-go small{color:var(--tx2);font-weight:400;font-size:11px;margin-top:1px}
+  .fav-go:hover{background:rgba(77,163,255,.10);border:0}
+  .fav-x{background:transparent;border:0;border-left:1px solid var(--line);color:var(--tx2);
+    padding:0 13px;font-size:12px;border-radius:0;min-height:44px}
+  .fav-x:hover{background:rgba(255,128,128,.10);color:#ff8080;border:0;border-left:1px solid var(--line)}
   .muted{color:var(--tx2);font-size:13px}
   .grid{display:grid;gap:16px;margin-top:16px}
   .cols-2{grid-template-columns:1fr 1fr}
@@ -300,6 +317,7 @@
 
   <div id="results" class="card hidden" style="margin-top:12px"></div>
   <div id="locHost"></div>
+  <div id="favorites" class="fav-bar hidden"></div>
 
   <section class="grid cols-2" style="grid-template-columns:1.15fr 1fr">
     <div class="card">
@@ -539,7 +557,7 @@ LABELS.surface_pressure_mean = "Mean surface pressure";
 /* ---------- state ---------- */
 const state = {
   lat:null, lon:null, name:"—", region:"",
-  units:"metric", data:null, air:null, chart:null,
+  units:"metric", favorites:[], data:null, air:null, chart:null,
   climateChart:null, histChart:null,
   map:null, homeMarker:null,
   radar:{ host:"", frames:[], idx:0, nowIndex:0, playing:false, timer:null, layer:null },
@@ -769,6 +787,57 @@ function persist(){
     {lat:state.lat,lon:state.lon,name:state.name,region:state.region,units:state.units})); }catch(e){}
 }
 
+/* ---------- favourites ----------
+ * Saved places live in this device's storage only: no account, no sync and no
+ * request. Coordinates are kept as they were when the place was saved; they
+ * are rounded again by apiLat()/apiLon() whenever the place is loaded. */
+const FAV_KEY="wx.favorites", FAV_MAX=12, SAME_PLACE=5e-4;
+function loadFavorites(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");
+    if(!Array.isArray(raw)) return [];
+    return raw.filter(f=>f&&typeof f.name==="string"&&Number.isFinite(f.lat)&&Number.isFinite(f.lon))
+      .map(f=>({lat:f.lat,lon:f.lon,name:f.name,region:typeof f.region==="string"?f.region:""}))
+      .slice(0,FAV_MAX);
+  }catch(e){ return []; }
+}
+function saveFavorites(){
+  try{ localStorage.setItem(FAV_KEY, JSON.stringify(state.favorites)); }catch(e){}
+}
+function samePlace(f,lat,lon){
+  return Math.abs(f.lat-lat)<SAME_PLACE && Math.abs(f.lon-lon)<SAME_PLACE;
+}
+function isFavorite(lat,lon){
+  return lat!=null && lon!=null && state.favorites.some(f=>samePlace(f,lat,lon));
+}
+function toggleFavorite(){
+  if(state.lat==null) return;
+  if(isFavorite(state.lat,state.lon)){
+    state.favorites=state.favorites.filter(f=>!samePlace(f,state.lat,state.lon));
+  }else{
+    if(state.favorites.length>=FAV_MAX){
+      setStatus("Favourites are limited to "+FAV_MAX+" places.",true);
+      return;
+    }
+    state.favorites=state.favorites.concat(
+      {lat:state.lat,lon:state.lon,name:state.name,region:state.region});
+  }
+  saveFavorites(); renderHeader(); renderFavorites();
+}
+function renderFavorites(){
+  const bar=$("favorites");
+  if(!bar) return;
+  if(!state.favorites.length){ bar.classList.add("hidden"); bar.innerHTML=""; return; }
+  bar.classList.remove("hidden");
+  bar.innerHTML='<span class="fav-title">Favourites</span>'+state.favorites.map((f,i)=>{
+    const sub=f.region?"<small>"+esc(f.region)+"</small>":"";
+    return '<span class="fav-chip">'
+      +'<button class="fav-go" data-i="'+i+'">'+esc(f.name)+sub+'</button>'
+      +'<button class="fav-x" data-i="'+i+'" title="Remove from favourites" aria-label="Remove '+esc(f.name)+' from favourites">✕</button>'
+      +'</span>';
+  }).join("");
+}
+
 /* ---------- render ---------- */
 function renderAll(){
   renderHeader(); renderCurrent(); renderGlance(); renderChart();
@@ -776,12 +845,17 @@ function renderAll(){
   renderSun(); renderHourlyTable(); renderAllCurrent();
 }
 function renderHeader(){
+  const fav=isFavorite(state.lat,state.lon);
+  const favLabel=fav?"Remove from favourites":"Save this place";
   $("locHost").innerHTML='<div class="card" style="margin-top:16px">'
-    +'<div class="loc-name">'+esc(state.name)+'</div>'
+    +'<div class="loc-name">'+esc(state.name)
+    +' <button id="favToggle" class="star'+(fav?" on":"")+'" title="'+favLabel+'" aria-label="'+favLabel+'">'+(fav?"★":"☆")+'</button></div>'
     +'<div class="loc-sub">'+(state.region?esc(state.region)+" · ":"")
     +state.lat.toFixed(4)+", "+state.lon.toFixed(4)
     +(state.data&&state.data.timezone?" · "+esc(state.data.timezone)+(state.data.elevation!=null?" · "+Math.round(state.data.elevation)+" m":"") :"")
     +'</div></div>';
+  $("favToggle").onclick=toggleFavorite;
+  renderFavorites();
 }
 function renderCurrent(){
   const c=state.data.current,u=state.data.current_units||{};
@@ -1475,6 +1549,19 @@ $("frame").addEventListener("input",e=>{
   else renderForecastFrame();
 });
 $("histBtn").addEventListener("click",loadHistory);
+$("favorites").addEventListener("click",e=>{
+  const go=e.target.closest(".fav-go"), del=e.target.closest(".fav-x");
+  if(go){
+    const f=state.favorites[+go.dataset.i];
+    if(f) load(f.lat,f.lon,f.name,f.region);
+  }else if(del){
+    const f=state.favorites[+del.dataset.i];
+    if(f){
+      state.favorites=state.favorites.filter(x=>x!==f);
+      saveFavorites(); renderHeader(); renderFavorites();
+    }
+  }
+});
 $("histFrom").addEventListener("change",()=>{ if($("histFrom").value) loadHistory(); });
 
 setInterval(refresh,10*60*1000);
@@ -1536,6 +1623,8 @@ if("serviceWorker" in navigator){
 (function boot(){
   setMode("radar");
   $("mapNote").textContent="Observed rainfall, 10-minute frames over the past ~2 hours.";
+  state.favorites=loadFavorites();
+  renderFavorites();
   let saved=null;
   try{ saved=JSON.parse(localStorage.getItem("wx.last")||"null"); }catch(e){}
   if(saved&&saved.lat!=null){

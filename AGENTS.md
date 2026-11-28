@@ -12,7 +12,7 @@ forms:
 
 Shows current conditions, hourly/daily forecasts, air quality, observed rain
 radar, a forecast-precipitation map, climate comparison vs the 1991–2020 normal,
-and a historical-weather date picker.
+a historical-weather date picker, and a set of saved favourite places.
 
 Repo: **https://github.com/smokey7428/weather-dashboard** (public, branch
 `master`). Host: GitHub Pages, `build_type: legacy`, source `master:/`.
@@ -51,6 +51,12 @@ invariants — do not regress them:
 - Android permissions are exactly three: `INTERNET`, `ACCESS_COARSE_LOCATION`,
   `ACCESS_FINE_LOCATION`. CI fails the build if that set changes, and
   `tests/consistency.test.js` checks the manifest locally.
+- **Favourite places are local only.** Web: `wx.favorites` in `localStorage`
+  (`loadFavorites`/`saveFavorites` in `index.html`). Android:
+  `Store.favoritesJson()` + `data/Favorites.kt` (JSON in SharedPreferences).
+  There is no account, no sync and no request; the coordinates still go through
+  `r2()`/`Geo.coord()` when the place is loaded. Cap is 12 places
+  (`FAV_MAX` / `Favorites.MAX`) — keep the two in step.
 - No `Referer` is sent: the website sets `no-referrer`; the native `Http` never
   sets one. No cookies are sent either.
 - No cleartext HTTP; `network_security_config.xml` refuses it.
@@ -87,13 +93,14 @@ android/app/src/main/java/com/smokey7428/weatherdashboard/
   data/Http.kt                 the only network path; allow-list + no redirects
   data/Store.kt                saved place/units + response cache
   data/Cities.kt               offline nearest-place lookup (34 135 places)
+  data/Favorites.kt            saved places: JSON codec, dedupe, cap
   data/Locator.kt              one location fix, then stop
   data/ClimateCalc.kt          today vs the 1991–2020 normal
   data/WeatherRepository.kt    network + offline fallback
   vm/WeatherViewModel.kt       StateFlow UI state and actions
   ui/…                         theme, shared components, sections, charts, map
 android/app/src/main/assets/   cities.txt, countries.tsv, regions.tsv (committed)
-android/app/src/test/…         36 JVM tests (see Testing)
+android/app/src/test/…         41 JVM tests (see Testing)
 tools/export-android-assets.js regenerates the assets and test fixtures
 ```
 
@@ -161,6 +168,9 @@ tools/export-android-assets.js regenerates the assets and test fixtures
 - **First launch does not ask for location.** It shows Amsterdam and waits for
   the 📍 button, which requests permission at that moment. Denying it leaves the
   app fully usable by search.
+- **Favourites** are a `LazyRow` of chips under the place card, plus a star in
+  the place card. They are persisted as JSON in SharedPreferences, capped at 12,
+  and deduped by ~50 m. The web equivalent is `#favorites` under `#locHost`.
 - **The vibe-coded notice lives in the About dialog** (ⓘ). See Privacy posture.
 
 ### Native map / grid details
@@ -197,7 +207,7 @@ service worker registering.
 ```bash
 cd android
 export JAVA_HOME="$HOME/Library/Android/jdk17/Contents/Home"
-./gradlew :app:testDebugUnitTest     # 36 tests, must stay green
+./gradlew :app:testDebugUnitTest     # 41 tests, must stay green
 ./gradlew :app:assembleDebug         # debug APK
 ./tools/build-apk.sh                 # signed release APK
 ```
@@ -211,6 +221,8 @@ The JVM tests replay the checked-in fixtures (no network) and cover:
   case-insensitive, like the JS test), the 34 135-place count, Toronto's metro
   radius, region/country.
 - `ClimateCalcTest` — today vs normal, warmest/coldest on this date, trend.
+- `FavoritesTest` — the saved-places codec: round-trip, corrupt data, the
+  12-place cap, 50 m dedupe.
 - `WebMercatorTest` — projection round-trip, clamping, zoom doubling.
 - `HttpTest` — the allow-list is exactly the documented set, other hosts and
   plain HTTP are refused before any connection.

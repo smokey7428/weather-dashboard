@@ -26,8 +26,8 @@
 
 A weather dashboard for one location: current conditions, hourly and 8-day
 forecasts, air quality and pollen, observed rain radar, a forecast-precipitation
-map, climate comparison against the 1991–2020 normal, and a historical-weather
-date picker.
+map, climate comparison against the 1991–2020 normal, a historical-weather date
+picker, and a set of saved favourite places.
 
 It runs in two forms from the same source:
 
@@ -108,7 +108,7 @@ Three web suites plus the Android unit tests:
   privacy properties: no CDN or third-party requests, every outbound coordinate
   rounded, the offline city lookup used, no CSP violations, no layout overflow at
   412 × 915, and the service worker registering.
-- `cd android && ./gradlew :app:testDebugUnitTest` — 36 JVM tests for the native
+- `cd android && ./gradlew :app:testDebugUnitTest` — 41 JVM tests for the native
   app: URLs and rounding, the allow-list, every parser against the recorded
   responses, the city fixtures, climate maths and the map projection.
 

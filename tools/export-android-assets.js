@@ -98,6 +98,15 @@ for (const name of fs.readdirSync(fixturesDir).filter((f) => f.endsWith(".json")
     else index.archiveNormal = name;
   }
 }
+/* Drop copies of fixtures that no longer exist, so the two sets cannot drift. */
+const sourceNames = new Set(
+  fs.readdirSync(fixturesDir).filter((f) => f.endsWith(".json"))
+);
+for (const name of fs.readdirSync(outFixtures)) {
+  if (name.endsWith(".json") && name !== "index.json" && !sourceNames.has(name)) {
+    fs.unlinkSync(path.join(outFixtures, name));
+  }
+}
 fs.writeFileSync(path.join(outFixtures, "index.json"), JSON.stringify(index, null, 1) + "\n");
 
 console.log(`cities.txt            ${lines.length} places`);

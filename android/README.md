@@ -11,6 +11,9 @@ SDK.
 
 ## What it does
 
+- **Favourite places** — a star on the location card saves the current place; a
+  row of chips under it reloads or removes a saved place. Stored on the device
+  only (SharedPreferences, JSON, at most 12), never sent or synced.
 - **Current conditions and "now at a glance"** — temperature, feels-like,
   humidity, wind (with compass direction), gusts, precipitation, cloud cover,
   pressure, UV, dew point, visibility, snow depth, day/night.
@@ -153,7 +156,7 @@ export JAVA_HOME="$HOME/Library/Android/jdk17/Contents/Home"
 ./gradlew :app:testDebugUnitTest
 ```
 
-36 JVM tests, replayed against `app/src/test/resources/fixtures/` — no network:
+41 JVM tests, replayed against `app/src/test/resources/fixtures/` — no network:
 
 - coordinate rounding, locale independence and number formatting;
 - every request URL, ≤ 2 decimals, allowed hosts, the 400 grid points in order;
@@ -161,7 +164,9 @@ export JAVA_HOME="$HOME/Library/Android/jdk17/Contents/Home"
 - the same 73 + 18 city fixtures as the website, plus the metro-radius case;
 - climate comparison, trend, warmest/coldest;
 - Web Mercator round-trip and clamping;
-- the allow-list itself, and that other hosts and plain HTTP are refused.
+- the allow-list itself, and that other hosts and plain HTTP are refused;
+- the favourites codec: round-trip, corrupt storage, the 12-place cap and the
+  50 m duplicate check.
 
 The instrumentation-free tests run in CI on every push.
 
@@ -239,7 +244,7 @@ needs four secrets, taken from `keystore.properties` plus the key itself:
 To cut a release:
 
 ```bash
-git tag v2.0.0 && git push --tags
+git tag v2.1.0 && git push --tags
 ```
 
 ## Notes and gotchas

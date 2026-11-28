@@ -38,6 +38,12 @@ class Store(context: Context) {
             .apply()
     }
 
+    fun favoritesJson(): String? = prefs.getString(KEY_FAVORITES, null)
+
+    fun saveFavoritesJson(json: String) {
+        prefs.edit().putString(KEY_FAVORITES, json).apply()
+    }
+
     fun cached(key: String): String? = try {
         val f = File(cacheDir, key)
         if (f.isFile && f.length() > 0) f.readText() else null
@@ -60,6 +66,7 @@ class Store(context: Context) {
 
     companion object {
         private const val KEY_UNITS = "units"
+        private const val KEY_FAVORITES = "favorites"
         private const val KEY_LAT = "lat"
         private const val KEY_LON = "lon"
         private const val KEY_NAME = "name"

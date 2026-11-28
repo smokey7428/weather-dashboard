@@ -250,6 +250,18 @@ check(
   `out of date: ${fixtureNotes.join(", ")}; run: node tools/export-android-assets.js`
 );
 
+/* ---- 7. the saved-places cap is the same on both clients ---- */
+const favMaxWeb = Number((html.match(/FAV_MAX\s*=\s*(\d+)/) || [])[1]);
+const favoritesKt = read(
+  "android/app/src/main/java/com/smokey7428/weatherdashboard/data/Favorites.kt"
+);
+const favMaxKt = Number((favoritesKt.match(/const val MAX\s*=\s*(\d+)/) || [])[1]);
+check(
+  "the web and Android favourite limits agree",
+  favMaxWeb > 0 && favMaxWeb === favMaxKt,
+  `web ${favMaxWeb || "?"}, Android ${favMaxKt || "?"}`
+);
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
 console.log(failed.length ? "FAIL" : "PASS");
