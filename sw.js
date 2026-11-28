@@ -6,7 +6,7 @@
  * Every asset is served from this origin: the app has no CDN dependencies, so
  * the shell cache is the complete set of code that can run.
  */
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL = "wx-shell-" + VERSION;
 const DATA = "wx-data-" + VERSION;
 const TILES = "wx-tiles-" + VERSION;
@@ -56,7 +56,7 @@ self.addEventListener("activate", (event) => {
 });
 
 /* The complete set of upstream hosts this app is allowed to reach, matching the
- * connect-src directive in index.html and ALLOWED_HOSTS in MainActivity.kt.
+ * connect-src directive in index.html and ALLOWED_HOSTS in data/Hosts.kt.
  * tests/consistency.test.js fails the build if they drift apart. */
 function isDataRequest(url) {
   return /(^|\.)open-meteo\.com$|^api\.rainviewer\.com$/.test(url.hostname);

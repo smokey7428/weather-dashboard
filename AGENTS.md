@@ -195,13 +195,16 @@ npm run test:cities       # fast, no browser
 npm run test:page         # headless Chromium
 node tests/page.test.js --record   # re-record API fixtures (then export assets)
 ```
-`tests/page.test.js` resolves a browser automatically: a cached Chromium under
-`~/Library/Caches/ms-playwright` (macOS), else whatever Playwright installed.
-Override with `WX_BROWSER`. It asserts no CDN/third-party requests, no
-reverse-geocoding request, every outbound coordinate ≤ 2 decimals (query strings
-and POST bodies), the offline city list loaded, no CSP violations, no uncaught
-errors, the privacy panel rendered, no overflow in both map modes, and the
-service worker registering.
+The suites currently pass 15/15 consistency checks, 73/73 + 18/18 city cases and
+28/28 page checks. `tests/page.test.js` resolves a browser automatically: a
+cached Chromium under `~/Library/Caches/ms-playwright` (macOS), else whatever
+Playwright installed. Override with `WX_BROWSER`. It asserts no CDN/third-party
+requests, no reverse-geocoding request, every outbound coordinate ≤ 2 decimals
+(query strings and POST bodies), the offline city list loaded, no CSP
+violations, no uncaught errors, the privacy panel rendered, no overflow in both
+map modes, and the service worker registering. It also exercises favourites:
+the star adds and removes the current place, the chips survive a reload, and a
+chip loads its place.
 
 ### Android
 ```bash
@@ -262,8 +265,8 @@ population floor cannot be tested and must not be added.
 cd "$(git rev-parse --show-toplevel)"
 git add -A && git commit -m "<message>" && git push
 ```
-Pages rebuilds in ~1 min. Bump `sw.js` `VERSION` first if you changed cached
-assets.
+Pages rebuilds in ~1 min. **Bump `sw.js` `VERSION` (currently `v8`) first if you
+changed any cached asset** — `index.html` and `privacy.html` are both precached.
 
 **Never commit under a real name, and never commit a home directory path.**
 This repo is public, and with Pages source `master:/` *every* file in it is
@@ -285,6 +288,20 @@ cd android
 ./tools/build-apk.sh             # signed APK
 ```
 Tag `v*` to have CI build and attach the APK to a GitHub Release.
+
+**Releases.** The four `ANDROID_*` signing secrets are now configured on the
+repository, so a `v*` tag builds, signs and publishes automatically. Before
+tagging, bump **both** `versionCode` and `versionName` in
+`android/app/build.gradle.kts` and make the tag match `versionName` exactly
+(`v2.1.0` for `2.1.0`); never move an existing tag. The workflow also fails the
+tag if the permission set changed. Already published:
+
+- `v2.0.0` — native Compose rewrite (`versionCode 2`)
+- `v2.1.0` — saved favourite places (`versionCode 3`)
+
+The asset is `app-release.apk`. Verify a downloaded copy with
+`apksigner verify --print-certs`; the certificate is `c885d4e7…614e2`. Only
+`v2.1.0` onwards can be built by CI, because the secrets did not exist before.
 
 ## Conventions
 - No comments unless they explain *why*. Keep JS `"use strict"` inline.
@@ -317,6 +334,15 @@ Tag `v*` to have CI build and attach the APK to a GitHub Release.
   for Toronto. The stored grid is 4 decimals (~11 m).
 - **`.metrics` is a CSS grid; grid items default to `min-width:auto`**, so long
   values forced an 8 px overflow. Fixed with `min-width:0` on `.metric`.
+- **Changing `index.html` without bumping `sw.js` `VERSION` leaves installed
+  PWAs on the old shell.** The favourites change shipped in `v7` first; the
+  version only moved to `v8` afterwards. Stale-while-revalidate would catch up
+  on a later load, but the bump is the contract, not a nicety.
+- **Fixture keys must normalise POST bodies too.** `normalizeCoords` replaced
+  `latitude=52.3` but not the comma-encoded grid body
+  (`latitude=53.13%2C53.13…`), so the favourites test recorded a brand-new grid
+  fixture from the live API. It now replaces the whole value up to `&`, for query
+  strings and form bodies alike.
 
 ### Android
 - **An un-awaited failing `async` killed the app.** The first native build
